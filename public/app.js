@@ -42,6 +42,10 @@ function drawChart(key) {
     chart.append(svgElement("text", { x: x + barWidth / 2, y: Math.max(18, y - 8), "text-anchor": "middle", fill: "#16243a", "font-size": 14 }, String(values[index])));
     chart.append(svgElement("text", { x: x + barWidth / 2, y: bottom + 24, "text-anchor": "middle", fill: "#475569", "font-size": 14 }, item.month));
   });
+  const average = values.reduce((total, value) => total + value, 0) / (values.length || 1);
+  const averageY = bottom - average * scale;
+  chart.append(svgElement("line", { x1: left, y1: averageY, x2: left + plotWidth, y2: averageY, stroke: "#e36b2c", "stroke-width": 2, "stroke-dasharray": "6 4" }));
+  chart.append(svgElement("text", { x: left + plotWidth, y: Math.max(16, averageY - 6), "text-anchor": "end", fill: "#a33c0c" }, "Среднее: " + average.toFixed(1)));
 }
 function updateDashboard() {
   const key = metric.value;
