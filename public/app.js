@@ -33,8 +33,15 @@ function drawChart(key) {
   const left = 40, top = 35, bottom = 310, plotWidth = 720;
   const step = plotWidth / (rows.length || 1), barWidth = step * 0.65;
   const scale = highest ? (bottom - top) / highest : 0;
-  // TODO 3: в цикле создайте <rect> и <text> для каждого месяца через svgElement.
-  // TODO 4: добавьте элементы в chart, не забыв подписи значений и ось X.
+  chart.append(svgElement("line", { x1: left, y1: bottom, x2: left + plotWidth, y2: bottom, stroke: "#94a3b8" }));
+  rows.forEach((item, index) => {
+    const height = values[index] * scale;
+    const x = left + index * step + (step - barWidth) / 2;
+    const y = bottom - height;
+    chart.append(svgElement("rect", { x, y, width: barWidth, height, rx: 4, fill: "#315ad4" }));
+    chart.append(svgElement("text", { x: x + barWidth / 2, y: Math.max(18, y - 8), "text-anchor": "middle", fill: "#16243a", "font-size": 14 }, String(values[index])));
+    chart.append(svgElement("text", { x: x + barWidth / 2, y: bottom + 24, "text-anchor": "middle", fill: "#475569", "font-size": 14 }, item.month));
+  });
 }
 function updateDashboard() {
   const key = metric.value;
