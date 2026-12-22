@@ -45,8 +45,12 @@ function drawChart(key) {
 }
 function updateDashboard() {
   const key = metric.value;
-  // TODO 5: вызовите drawChart(key) и renderTable(key).
-  // TODO 6: вычислите сумму и максимум, обновите sum, max, metricHeader.
+  drawChart(key);
+  renderTable(key);
+  const values = rows.map(item => Number(item[key]) || 0);
+  sum.textContent = values.reduce((total, value) => total + value, 0);
+  max.textContent = Math.max(0, ...values);
+  metricHeader.textContent = metric.selectedOptions[0].textContent;
 }
 async function loadMetrics() {
   status.textContent = "Получаем показатели…";
@@ -57,11 +61,12 @@ async function loadMetrics() {
     const data = await response.json();
     rows = data.items;
     status.textContent = "Данные за " + data.period + " год загружены.";
-    // TODO 7: вызовите updateDashboard.
+    updateDashboard();
   } catch (error) {
     status.textContent = "Ошибка: " + error.message;
     status.classList.add("error");
   }
 }
-// TODO 8: подпишитесь на изменение metric и на кнопку reload.
+metric.addEventListener("change", updateDashboard);
+document.querySelector("#reload").addEventListener("click", loadMetrics);
 loadMetrics();
