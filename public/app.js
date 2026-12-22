@@ -45,7 +45,7 @@ function drawChart(key) {
   const average = values.reduce((total, value) => total + value, 0) / (values.length || 1);
   const averageY = bottom - average * scale;
   chart.append(svgElement("line", { x1: left, y1: averageY, x2: left + plotWidth, y2: averageY, stroke: "#e36b2c", "stroke-width": 2, "stroke-dasharray": "6 4" }));
-  chart.append(svgElement("text", { x: left + plotWidth, y: Math.max(16, averageY - 6), "text-anchor": "end", fill: "#a33c0c" }, "Среднее: " + average.toFixed(1)));
+  chart.append(svgElement("text", { x: left + 4, y: Math.max(16, averageY - 6), "text-anchor": "start", fill: "#a33c0c" }, "Среднее: " + average.toFixed(1)));
 }
 function updateDashboard() {
   const key = metric.value;
