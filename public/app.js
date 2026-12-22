@@ -28,8 +28,11 @@ function renderTable(key) {
 }
 function drawChart(key) {
   chart.replaceChildren();
-  // TODO 1: получите максимальное значение rows по ключу key.
-  // TODO 2: определите ширину столбца и масштаб по высоте.
+  const values = rows.map(item => Number(item[key]) || 0);
+  const highest = Math.max(0, ...values);
+  const left = 40, top = 35, bottom = 310, plotWidth = 720;
+  const step = plotWidth / (rows.length || 1), barWidth = step * 0.65;
+  const scale = highest ? (bottom - top) / highest : 0;
   // TODO 3: в цикле создайте <rect> и <text> для каждого месяца через svgElement.
   // TODO 4: добавьте элементы в chart, не забыв подписи значений и ось X.
 }
