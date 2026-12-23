@@ -28,15 +28,33 @@ function renderTable(key) {
 }
 function drawChart(key) {
   chart.replaceChildren();
-  // TODO 1: получите максимальное значение rows по ключу key.
-  // TODO 2: определите ширину столбца и масштаб по высоте.
-  // TODO 3: в цикле создайте <rect> и <text> для каждого месяца через svgElement.
-  // TODO 4: добавьте элементы в chart, не забыв подписи значений и ось X.
+  const values = rows.map(item => Number(item[key]) || 0);
+  const highest = Math.max(0, ...values);
+  const left = 40, top = 35, bottom = 310, plotWidth = 720;
+  const step = plotWidth / (rows.length || 1), barWidth = step * 0.65;
+  const scale = highest ? (bottom - top) / highest : 0;
+  chart.append(svgElement("line", { x1: left, y1: bottom, x2: left + plotWidth, y2: bottom, stroke: "#94a3b8" }));
+  rows.forEach((item, index) => {
+    const height = values[index] * scale;
+    const x = left + index * step + (step - barWidth) / 2;
+    const y = bottom - height;
+    chart.append(svgElement("rect", { x, y, width: barWidth, height, rx: 4, fill: "#315ad4" }));
+    chart.append(svgElement("text", { x: x + barWidth / 2, y: Math.max(18, y - 8), "text-anchor": "middle", fill: "#16243a", "font-size": 14 }, String(values[index])));
+    chart.append(svgElement("text", { x: x + barWidth / 2, y: bottom + 24, "text-anchor": "middle", fill: "#475569", "font-size": 14 }, item.month));
+  });
+  const average = values.reduce((total, value) => total + value, 0) / (values.length || 1);
+  const averageY = bottom - average * scale;
+  chart.append(svgElement("line", { x1: left, y1: averageY, x2: left + plotWidth, y2: averageY, stroke: "#e36b2c", "stroke-width": 2, "stroke-dasharray": "6 4" }));
+  chart.append(svgElement("text", { x: left + 4, y: Math.max(16, averageY - 6), "text-anchor": "start", fill: "#a33c0c" }, "Среднее: " + average.toFixed(1)));
 }
 function updateDashboard() {
   const key = metric.value;
-  // TODO 5: вызовите drawChart(key) и renderTable(key).
-  // TODO 6: вычислите сумму и максимум, обновите sum, max, metricHeader.
+  drawChart(key);
+  renderTable(key);
+  const values = rows.map(item => Number(item[key]) || 0);
+  sum.textContent = values.reduce((total, value) => total + value, 0);
+  max.textContent = Math.max(0, ...values);
+  metricHeader.textContent = metric.selectedOptions[0].textContent;
 }
 async function loadMetrics() {
   status.textContent = "Получаем показатели…";
@@ -47,11 +65,12 @@ async function loadMetrics() {
     const data = await response.json();
     rows = data.items;
     status.textContent = "Данные за " + data.period + " год загружены.";
-    // TODO 7: вызовите updateDashboard.
+    updateDashboard();
   } catch (error) {
     status.textContent = "Ошибка: " + error.message;
     status.classList.add("error");
   }
 }
-// TODO 8: подпишитесь на изменение metric и на кнопку reload.
+metric.addEventListener("change", updateDashboard);
+document.querySelector("#reload").addEventListener("click", loadMetrics);
 loadMetrics();
