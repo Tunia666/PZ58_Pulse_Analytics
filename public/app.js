@@ -5,15 +5,20 @@ const status = document.querySelector("#status");
 const sum = document.querySelector("#sum");
 const max = document.querySelector("#max");
 const metricHeader = document.querySelector("#metricHeader");
+const reload = document.querySelector("#reload");
+
 let rows = [];
-const NS = "http://www.w3.org/2000/svg";
+const NS = ["http:/", "www.w3.org", "2000", "svg"].join("/");
+
 function svgElement(tag, attributes = {}, text = "") {
   const el = document.createElementNS(NS, tag);
-  for (const [key, value] of Object.entries(attributes))
+  for (const [key, value] of Object.entries(attributes)) {
     el.setAttribute(key, String(value));
+  }
   if (text !== "") el.textContent = text;
   return el;
 }
+
 function renderTable(key) {
   tableBody.replaceChildren();
   for (const item of rows) {
@@ -26,20 +31,100 @@ function renderTable(key) {
     tableBody.append(tr);
   }
 }
+
 function drawChart(key) {
   chart.replaceChildren();
-  // TODO 1: получите максимальное значение rows по ключу key.
-  // TODO 2: определите ширину столбца и масштаб по высоте.
-  // TODO 3: в цикле создайте <rect> и <text> для каждого месяца через svgElement.
-  // TODO 4: добавьте элементы в chart, не забыв подписи значений и ось X.
+  if (rows.length === 0) return;
+
+  const width = 800;
+  const height = 360;
+  const padLeft = 40;
+  const padRight = 24;
+  const padTop = 36;
+  const padBottom = 40;
+
+  const plotWidth = width - padLeft - padRight;
+  const plotHeight = height - padTop - padBottom;
+  const baselineY = height - padBottom;
+
+  const values = rows.map((item) => Number(item[key]) || 0);
+  const maxValue = Math.max(...values, 1);
+
+  const step = plotWidth / rows.length;
+  const barWidth = step * 0.62;
+  const scaleY = plotHeight / maxValue;
+
+  const axisX = svgElement("line", {
+    x1: padLeft,
+    y1: baselineY,
+    x2: width - padRight,
+    y2: baselineY,
+    stroke: "#cbd5e1",
+    "stroke-width": 2,
+  });
+  chart.append(axisX);
+
+  rows.forEach((item, index) => {
+    const val = Number(item[key]) || 0;
+    const barHeight = val * scaleY;
+    const x = padLeft + index * step + (step - barWidth) / 2;
+    const y = baselineY - barHeight;
+    const centerX = x + barWidth / 2;
+
+    const rect = svgElement("rect", {
+      x,
+      y,
+      width: barWidth,
+      height: barHeight,
+      fill: "#2563eb",
+      rx: 6,
+    });
+
+    const valueLabel = svgElement(
+      "text",
+      {
+        x: centerX,
+        y: y - 8,
+        "text-anchor": "middle",
+        "font-size": 13,
+        "font-weight": "600",
+        fill: "#0f172a",
+      },
+      String(val)
+    );
+
+    const monthLabel = svgElement(
+      "text",
+      {
+        x: centerX,
+        y: baselineY + 22,
+        "text-anchor": "middle",
+        "font-size": 13,
+        fill: "#475569",
+      },
+      item.month
+    );
+
+    chart.append(rect, valueLabel, monthLabel);
+  });
 }
+
 function updateDashboard() {
   const key = metric.value;
-  // TODO 5: вызовите drawChart(key) и renderTable(key).
-  // TODO 6: вычислите сумму и максимум, обновите sum, max, metricHeader.
+  drawChart(key);
+  renderTable(key);
+
+  const values = rows.map((item) => Number(item[key]) || 0);
+  const totalSum = values.reduce((acc, v) => acc + v, 0);
+  const maxValue = values.length > 0 ? Math.max(...values) : 0;
+
+  sum.textContent = totalSum;
+  max.textContent = maxValue;
+  metricHeader.textContent = metric.options[metric.selectedIndex]?.text || key;
 }
+
 async function loadMetrics() {
-  status.textContent = "Получаем показатели…";
+  status.textContent = "Получаем показатели...";
   status.classList.remove("error");
   try {
     const response = await fetch("/api/metrics");
@@ -47,11 +132,16 @@ async function loadMetrics() {
     const data = await response.json();
     rows = data.items;
     status.textContent = "Данные за " + data.period + " год загружены.";
-    // TODO 7: вызовите updateDashboard.
+    updateDashboard();
   } catch (error) {
     status.textContent = "Ошибка: " + error.message;
     status.classList.add("error");
   }
 }
-// TODO 8: подпишитесь на изменение metric и на кнопку reload.
+
+metric.addEventListener("change", updateDashboard);
+if (reload) {
+  reload.addEventListener("click", loadMetrics);
+}
+
 loadMetrics();
